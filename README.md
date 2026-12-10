@@ -29,7 +29,7 @@ There are seven stickers: antlers, Santa hat, a "HO HO HO!" speech bubble, "Merr
 The first time you press **Save & Print**, the browser asks you to pick a folder. Choose your OneDrive folder, for example `OneDrive/Christmas Photobooth`, and allow access. After that, every strip is saved straight into that folder, about 1400 × 2200 px each.
 
 - Chrome or Edge may ask you to confirm access again after the browser restarts.
-- To use a different folder, click **change folder** under the strip on the final screen.
+- To use a different folder, click **change folder** in the bottom-right corner of the final screen.
 - In browsers that can't save to a folder, such as Safari or Firefox, the strip goes to your Downloads folder.
 
 ## Editing
