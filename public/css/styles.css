@@ -45,6 +45,8 @@ html, body {
 .crop { position: absolute; overflow: hidden; pointer-events: none; }
 .crop > img { position: absolute; max-width: none; display: block; }
 .crop.rot { left: calc(var(--cx) * 1px); top: calc(var(--cy) * 1px); translate: -50% -50%; }
+.wiggle { animation: wiggle var(--wd, 3.6s) ease-in-out var(--wl, 0s) infinite; }
+@keyframes wiggle { 0%, 100% { rotate: -7deg; } 50% { rotate: 7deg; } }
 
 /* Figma text box: centred on (--x, --y) with width --w */
 .t {
@@ -221,14 +223,23 @@ button:focus-visible { outline: 3px dashed var(--gold-border); outline-offset: 6
 [data-screen='final'].two .two-only { display: block; }
 [data-screen='final'].two #final-strip { left: 127px; top: 143px; width: 473px; height: 744.345px; }
 
+/* Ornaments sway gently. Each string swings with the same timing around the same pivot
+   (the point where it hangs from the garland), so ornament and string move together. */
 .ornament { position: absolute; transform-origin: 50% 0; }
-button.ornament:hover { animation: swing 1.2s ease-in-out infinite; }
-@keyframes swing { 0%, 100% { rotate: 0deg; } 25% { rotate: 4deg; } 75% { rotate: -4deg; } }
-#orn-save { left: 1113.9px; top: 177.63px; width: 328.347px; height: 392.375px; }
+.sway-a, .sway-b, .sway-c { animation: sway var(--sd) ease-in-out var(--sl) infinite; }
+.sway-a { --sd: 3.6s; --sl: -0.8s; --amp: 2.2deg; }
+.sway-b { --sd: 4.2s; --sl: -2.1s; --amp: 2deg; }
+.sway-c { --sd: 4.8s; --sl: -1.3s; --amp: 1.3deg; }
+.string { transform-origin: 3px 3px; }
+@keyframes sway { 0%, 100% { rotate: calc(var(--amp) * -1); } 50% { rotate: var(--amp); } }
+button.ornament:hover { filter: brightness(1.08) drop-shadow(0 6px 10px rgba(0, 0, 0, 0.18)); }
+@media (prefers-reduced-motion: reduce) { .sway-a, .sway-b, .sway-c, .wiggle { animation: none; } }
+#orn-save { left: 1113.9px; top: 222.63px; width: 328.347px; height: 392.375px; }
 #orn-new { left: 687.41px; top: 272px; width: 289.212px; height: 354px; }
 #orn-gold { left: 929.64px; top: 600px; width: 276.71px; height: 322.5px; pointer-events: none; }
-[data-screen='final'].two #orn-save { left: 1114.83px; top: 208px; }
-[data-screen='final'].two #orn-new { top: 312px; }
+[data-screen='final'].two #orn-save { left: 1114.83px; top: 253px; transform-origin: 164.17px -122px; }
+[data-screen='final'].two #orn-new { top: 312px; transform-origin: 144.59px -226px; }
+[data-screen='final'].two #orn-gold { transform-origin: 138.36px -439px; }
 .orn-text {
   position: absolute;
   left: 0;
@@ -263,8 +274,9 @@ button.ornament:hover { animation: swing 1.2s ease-in-out infinite; }
 
 .folder-link {
   position: absolute;
-  left: 127px;
-  top: 900px;
+  right: 24px;
+  bottom: 14px;
+  text-align: right;
   font-family: var(--hand);
   font-size: 20px;
   color: #6b5a3a;

@@ -1,7 +1,7 @@
 // Tweak the booth's behaviour here.
 export const CONFIG = {
   /** Seconds a hand must hover over the camera button before the countdown starts. */
-  dwellSeconds: 3,
+  dwellSeconds: 2,
   /** Countdown numbers shown before the photo is taken. */
   countdownFrom: 3,
   /** How many hands can be tracked at once (each can carry a sticker). */

@@ -14,13 +14,15 @@ Open the site in **Chrome or Edge** on the laptop, allow the camera, and press *
 | Do this | What happens |
 | --- | --- |
 | Move your hand | A red circle follows your palm |
-| Make a **fist** over a sticker | You grab it and it follows your hand |
+| Make a **fist** over a sticker | You grab it, it grows to full size and follows your hand |
 | **Open** your hand | The sticker stays where it is |
-| Hold your hand over the **camera button** for 3 s | A ring fills up, then 3‑2‑1 and the photo is taken |
+| Hold your hand over the **camera button** for 2 s | A ring fills up, then 3‑2‑1 and the photo is taken |
 | Mouse | Drag stickers or hover the button. This is handy for testing |
 | `Esc` | Back to the previous screen |
 
 The dashed box in the camera view shows which part of the picture ends up in the strip.
+
+There are seven stickers: antlers, Santa hat, a "HO HO HO!" speech bubble, "Merry Christmas" lettering, and gift, present and snowman glasses. Their sizes are set in the `STICKERS` list at the top of `public/js/booth.js`.
 
 ## Saving to OneDrive
 
@@ -36,7 +38,7 @@ All the files are in `public/`. Every push to `main` redeploys the site automati
 
 Settings you can change in `public/js/config.js`:
 
-- `dwellSeconds`: how long to hover over the camera button (default 3)
+- `dwellSeconds`: how long to hover over the camera button (default 2)
 - `printAfterSave`: also open the print dialog after saving (default off)
 - `handMarginX` / `handMarginY`: how far you need to reach to get to the screen edges
 - `cursorSmoothing`: how closely the cursor follows your hand, from jittery to smooth

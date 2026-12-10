@@ -1,7 +1,7 @@
 // p5.js sketch for the camera screen (Figma frames "05 Camera" and "06 Countdown").
 // - Selfie video inside the gold frame
 // - Stickers that a hand can grab with a clenched fist and drop by opening it
-// - Camera button: hover a hand over it for 3 s to start the countdown
+// - Camera button: hover a hand over it (CONFIG.dwellSeconds) to start the countdown
 // The mouse works too (drag stickers, hover the button), which is handy for testing.
 import { CONFIG, slotAspect } from './config.js';
 import { initHands, detectHands, handsReady, resetHands } from './hands.js';
@@ -11,15 +11,46 @@ const FRAME = { x: 39, y: 33, w: 1435, h: 727, border: 5 };
 const INNER = { x: 44, y: 38, w: 1425, h: 717 };
 const BUTTON = { cx: 757, cy: 760, r: 76 };
 const ICON = { x: 710.85, y: 722.19, w: 91.3, h: 74.618, src: 'icon-camera', c: [141.64, 173.31, -21.1, -37.26] };
-const ARROW = { x: 757, y: 9, w: 97, h: 76, src: 'arrow-curved', c: [193.6, 133.19, -44.32, -20.36] };
+// "Look at the camera!" hint, 30% bigger and bolder than the Figma design, scaled around the arrow tip.
+const HINT_SCALE = 1.3;
+const ARROW_FIGMA = { x: 757, y: 9, w: 97, h: 76 };
+const ARROW = { x: 757, y: 9, w: 97 * HINT_SCALE, h: 76 * HINT_SCALE, src: 'arrow-curved', c: [193.6, 133.19, -44.32, -20.36] };
 
-// Starting positions in the tray below the frame, sizes and crops from Figma.
+// Full sticker sizes (stage px) and Figma crops. `scale` tweaks the size relative to the Figma design.
+// Stickers sit in the tray below the frame as thumbnails and grow to full size once grabbed.
+const FULL = [100, 100, 0, 0]; // image is already trimmed
 const STICKERS = [
-  { name: 'sticker-antlers', x: 57, y: 769, w: 343, h: 176, c: [144.09, 163.38, -22.05, -4.25] },
-  { name: 'sticker-santa-hat', x: 405, y: 769, w: 259, h: 206, c: [119.19, 147.49, -13.11, -28.32] },
-  { name: 'sticker-gift-glasses', x: 829, y: 772, w: 326, h: 190, c: [123.15, 145.99, -11.58, -23.36] },
-  { name: 'sticker-present-glasses', x: 1155, y: 760, w: 319, h: 202, c: [119.9, 131.41, -9.95, -11.04] },
+  // left of the camera button
+  { name: 'sticker-antlers', w: 343, h: 176, scale: 1.5, c: [144.09, 163.38, -22.05, -4.25], side: 'left' },
+  { name: 'sticker-santa-hat', w: 259, h: 206, scale: 1.2, c: [119.19, 147.49, -13.11, -28.32], side: 'left' },
+  { name: 'sticker-hohoho', w: 270, h: 179, scale: 1, c: FULL, side: 'left' },
+  { name: 'sticker-merry-christmas', w: 380, h: 209.5, scale: 1, c: FULL, side: 'left' },
+  // right of the camera button
+  { name: 'sticker-gift-glasses', w: 326, h: 190, scale: 0.9, c: [123.15, 145.99, -11.58, -23.36], side: 'right' },
+  { name: 'sticker-present-glasses', w: 319, h: 202, scale: 0.9, c: [119.9, 131.41, -9.95, -11.04], side: 'right' },
+  { name: 'sticker-snowman-glasses', w: 330, h: 163, scale: 1, c: FULL, side: 'right' },
 ];
+const TRAY = { top: 768, bottom: 978, pad: 10, left: [14, 668], right: [846, 1498] };
+
+/** Fresh stickers laid out as thumbnails in the tray. */
+function trayStickers() {
+  const out = [];
+  for (const side of ['left', 'right']) {
+    const list = STICKERS.filter((s) => s.side === side);
+    const [x0, x1] = TRAY[side];
+    const slotW = (x1 - x0) / list.length;
+    const slotH = TRAY.bottom - TRAY.top;
+    list.forEach((d, i) => {
+      const w = d.w * d.scale, h = d.h * d.scale;
+      const k = Math.min(1, (slotW - 2 * TRAY.pad) / w, (slotH - 2 * TRAY.pad) / h);
+      out.push({ ...d, w, h, k, kTarget: k, cx: x0 + slotW * (i + 0.5), cy: (TRAY.top + TRAY.bottom) / 2 });
+    });
+  }
+  return out;
+}
+
+/** Where a sticker is currently drawn. */
+const rectOf = (s) => ({ x: s.cx - (s.w * s.k) / 2, y: s.cy - (s.h * s.k) / 2, w: s.w * s.k, h: s.h * s.k });
 
 const images = {};
 function loadImg(name) {
@@ -69,7 +100,7 @@ export function createBooth({ holder, statusEl, onCapture }) {
   loadImg(ARROW.src);
 
   function resetStickers() {
-    stickers = STICKERS.map((s) => ({ ...s }));
+    stickers = trayStickers();
     holds.clear();
   }
 
@@ -126,8 +157,8 @@ export function createBooth({ holder, statusEl, onCapture }) {
 
   function stickerAt(x, y) {
     for (let i = stickers.length - 1; i >= 0; i--) {
-      const s = stickers[i];
-      if (x >= s.x && x <= s.x + s.w && y >= s.y && y <= s.y + s.h) return s;
+      const r = rectOf(stickers[i]);
+      if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) return stickers[i];
     }
     return null;
   }
@@ -141,15 +172,17 @@ export function createBooth({ holder, statusEl, onCapture }) {
       const hold = holds.get(inp.id);
       if (hold) {
         if (inp.fist) {
-          hold.sticker.x = inp.x - hold.dx;
-          hold.sticker.y = inp.y - hold.dy;
+          // Keep the grabbed point under the hand while the sticker grows to full size.
+          hold.sticker.cx = inp.x - hold.ox * hold.sticker.k;
+          hold.sticker.cy = inp.y - hold.oy * hold.sticker.k;
         } else {
           holds.delete(inp.id); // hand opened: sticker stays where it is
         }
       } else if (inp.fist) {
         const s = stickerAt(inp.x, inp.y);
         if (s && !isHeld(s)) {
-          holds.set(inp.id, { sticker: s, dx: inp.x - s.x, dy: inp.y - s.y });
+          holds.set(inp.id, { sticker: s, ox: (inp.x - s.cx) / s.k, oy: (inp.y - s.cy) / s.k });
+          s.kTarget = 1; // grow from tray thumbnail to full size
           stickers.splice(stickers.indexOf(s), 1);
           stickers.push(s); // bring to front
         }
@@ -193,14 +226,15 @@ export function createBooth({ holder, statusEl, onCapture }) {
 
   function drawStickers(ctx, hovered, onlyInFrame = false) {
     for (const s of stickers) {
+      const r = rectOf(s);
       if (onlyInFrame) {
-        const overlaps = s.x < INNER.x + INNER.w && s.x + s.w > INNER.x && s.y < INNER.y + INNER.h && s.y + s.h > INNER.y;
+        const overlaps = r.x < INNER.x + INNER.w && r.x + r.w > INNER.x && r.y < INNER.y + INNER.h && r.y + r.h > INNER.y;
         if (!overlaps) continue;
       }
       const lifted = isHeld(s) || hovered.has(s);
       ctx.save();
       if (lifted) {
-        const cx = s.x + s.w / 2, cy = s.y + s.h / 2;
+        const cx = s.cx, cy = s.cy;
         const k = isHeld(s) ? 1.08 : 1.04;
         ctx.translate(cx, cy);
         ctx.scale(k, k);
@@ -209,7 +243,7 @@ export function createBooth({ holder, statusEl, onCapture }) {
         ctx.shadowBlur = 18;
         ctx.shadowOffsetY = 6;
       }
-      drawCropped(ctx, s, s.name, s.c);
+      drawCropped(ctx, r, s.name, s.c);
       ctx.restore();
     }
   }
@@ -256,6 +290,22 @@ export function createBooth({ holder, statusEl, onCapture }) {
     ctx.restore();
   }
 
+  function drawHint(ctx) {
+    const text = 'Look at the camera!';
+    ctx.save();
+    // Keep the Figma gap between arrow tail and text, scaled with everything else.
+    ctx.font = "32px 'Shantell Sans'";
+    const figmaLeft = 1025.5 - ctx.measureText(text).width / 2;
+    const gap = figmaLeft - (ARROW_FIGMA.x + ARROW_FIGMA.w);
+    const y = ARROW.y + (83.5 - ARROW_FIGMA.y) * HINT_SCALE;
+    ctx.font = `500 ${32 * HINT_SCALE}px 'Shantell Sans'`;
+    ctx.fillStyle = '#292929';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, ARROW.x + ARROW.w + gap * HINT_SCALE, y);
+    ctx.restore();
+  }
+
   function drawCursor(ctx, inp) {
     ctx.save();
     ctx.lineWidth = 5;
@@ -287,6 +337,8 @@ export function createBooth({ holder, statusEl, onCapture }) {
 
   function sketch(p) {
     p.setup = () => {
+      // Canvas text only uses a web font once it's loaded, so load the ones drawn here.
+      for (const f of ["32px 'Shantell Sans'", "500 42px 'Shantell Sans'", "96px 'Playball'"]) document.fonts.load(f);
       p.pixelDensity(Math.min(2, window.devicePixelRatio || 1));
       const cnv = p.createCanvas(W, H);
       const el = cnv.elt;
@@ -306,6 +358,8 @@ export function createBooth({ holder, statusEl, onCapture }) {
       const now = performance.now();
       const counting = countdownStart !== null;
 
+      for (const s of stickers) s.k += (s.kTarget - s.k) * 0.2;
+
       const hands = video ? detectHands(video, toStage) : [];
       const inputs = [...hands];
       if (mouse) inputs.push(mouse);
@@ -323,11 +377,7 @@ export function createBooth({ holder, statusEl, onCapture }) {
 
       if (!counting) {
         drawCropped(ctx, ARROW, ARROW.src, ARROW.c);
-        ctx.fillStyle = '#292929';
-        ctx.font = "32px 'Shantell Sans'";
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('Look at the camera!', 1025.5, 83.5);
+        drawHint(ctx);
         drawButton(ctx, now);
         drawStickers(ctx, hovered);
         for (const i of inputs) if (i.id !== 'mouse') drawCursor(ctx, i);

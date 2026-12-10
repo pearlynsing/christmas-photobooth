@@ -6,6 +6,7 @@
   <title>Christmas Photobooth</title>
   <link rel="stylesheet" href="vendor/fonts/playwrite-us-trad/400.css" />
   <link rel="stylesheet" href="vendor/fonts/shantell-sans/400.css" />
+  <link rel="stylesheet" href="vendor/fonts/shantell-sans/500.css" />
   <link rel="stylesheet" href="vendor/fonts/shantell-sans/700.css" />
   <link rel="stylesheet" href="vendor/fonts/playball/400.css" />
   <link rel="stylesheet" href="css/styles.css" />
@@ -30,7 +31,7 @@
       <p class="t hand" style="--x:756.5;--y:708.5;--w:355;font-size:36px">Choose a design</p>
       <p class="t hand" style="--x:1181.5;--y:708.5;--w:355;font-size:36px">Take your pics!</p>
 
-      <button class="pill" data-action="start">Start!</button>
+      <button class="pill" data-action="start">Start</button>
     </section>
 
     <!-- 02 Format -->
@@ -64,15 +65,15 @@
     <section class="screen" data-screen="havefun">
       <div class="crop" data-src="banner-ribbon" data-c="100.1,168.92,0,-29.05" style="left:194px;top:250px;width:1124px;height:406px"></div>
       <p class="t script light" style="--x:756;--y:459.5;--w:846;font-size:48px">Have fun with your picture!</p>
-      <div class="crop rot" data-src="decor-snowflake" data-c="135.14,117.65,-17.57,-9.29" style="--cx:544.05;--cy:249.53;width:101.212px;height:116.258px;transform:rotate(-25.45deg)"></div>
-      <div class="crop rot" data-src="decor-snowflake" data-c="135.14,117.65,-17.57,-9.29" style="--cx:674.58;--cy:331.97;width:131.876px;height:151.479px;transform:rotate(51.48deg)"></div>
-      <div class="crop rot" data-src="decor-gingerbread" data-c="156.25,112.87,-28.13,-6.66" style="--cx:1136.43;--cy:306.79;width:155.182px;height:214.83px;transform:rotate(15.26deg)"></div>
-      <div class="crop rot" data-src="decor-candy-cane" data-c="259.74,128.21,-84.42,-16.67" style="--cx:244.48;--cy:643.93;width:110.471px;height:223.812px;transform:rotate(-65.05deg)"></div>
-      <div class="crop rot" data-src="decor-candy-cane" data-c="259.74,128.21,-84.42,-16.67" style="--cx:266.3;--cy:635.37;width:110.471px;height:223.812px;transform:rotate(-157.36deg) scaleY(-1)"></div>
-      <div class="crop" data-src="decor-present" data-c="197.63,180.83,-48.81,-43.22" style="left:671px;top:595px;width:169px;height:185px"></div>
-      <div class="crop rot" data-src="decor-tree" data-c="188.68,130.89,-44.34,-15.45" style="--cx:1153.94;--cy:634.98;width:226px;height:326px;transform:rotate(5.44deg)"></div>
-      <div class="crop rot" data-src="decor-mitten" data-c="178.25,120.34,-43.32,-10.83" style="--cx:899.6;--cy:222.2;width:117.764px;height:174.442px;transform:rotate(130.34deg) scaleY(-1)"></div>
-      <div class="crop rot" data-src="decor-mitten" data-c="178.25,120.34,-43.32,-10.83" style="--cx:952.37;--cy:199.41;width:117.764px;height:174.442px;transform:rotate(-10.39deg)"></div>
+      <div class="crop rot wiggle" data-src="decor-snowflake" data-c="135.14,117.65,-17.57,-9.29" style="--wd:3.2s;--wl:0s;--cx:544.05;--cy:249.53;width:101.212px;height:116.258px;transform:rotate(-25.45deg)"></div>
+      <div class="crop rot wiggle" data-src="decor-snowflake" data-c="135.14,117.65,-17.57,-9.29" style="--wd:3.8s;--wl:-1.1s;--cx:674.58;--cy:331.97;width:131.876px;height:151.479px;transform:rotate(51.48deg)"></div>
+      <div class="crop rot wiggle" data-src="decor-gingerbread" data-c="156.25,112.87,-28.13,-6.66" style="--wd:4.1s;--wl:-0.6s;--cx:1136.43;--cy:306.79;width:155.182px;height:214.83px;transform:rotate(15.26deg)"></div>
+      <div class="crop rot wiggle" data-src="decor-candy-cane" data-c="259.74,128.21,-84.42,-16.67" style="--wd:3.5s;--wl:-1.7s;--cx:244.48;--cy:643.93;width:110.471px;height:223.812px;transform:rotate(-65.05deg)"></div>
+      <div class="crop rot wiggle" data-src="decor-candy-cane" data-c="259.74,128.21,-84.42,-16.67" style="--wd:3.9s;--wl:-0.3s;--cx:266.3;--cy:635.37;width:110.471px;height:223.812px;transform:rotate(-157.36deg) scaleY(-1)"></div>
+      <div class="crop wiggle" data-src="decor-present" data-c="197.63,180.83,-48.81,-43.22" style="--wd:3.6s;--wl:-2.0s;left:671px;top:595px;width:169px;height:185px"></div>
+      <div class="crop rot wiggle" data-src="decor-tree" data-c="188.68,130.89,-44.34,-15.45" style="--wd:4.3s;--wl:-1.4s;--cx:1153.94;--cy:634.98;width:226px;height:326px;transform:rotate(5.44deg)"></div>
+      <div class="crop rot wiggle" data-src="decor-mitten" data-c="178.25,120.34,-43.32,-10.83" style="--wd:3.3s;--wl:-0.9s;--cx:899.6;--cy:222.2;width:117.764px;height:174.442px;transform:rotate(130.34deg) scaleY(-1)"></div>
+      <div class="crop rot wiggle" data-src="decor-mitten" data-c="178.25,120.34,-43.32,-10.83" style="--wd:3.7s;--wl:-2.4s;--cx:952.37;--cy:199.41;width:117.764px;height:174.442px;transform:rotate(-10.39deg)"></div>
       <button class="nav back" data-action="go" data-to="design">Back</button>
       <button class="nav next" data-action="go" data-to="camera">Start</button>
     </section>
@@ -93,22 +94,22 @@
 
     <!-- 08 Final -->
     <section class="screen" data-screen="final">
-      <img class="abs string two-only" src="assets/string-green.svg" alt="" style="left:829px;top:83px;width:6px;height:246px" />
-      <img class="abs string two-only" src="assets/string-gold.svg" alt="" style="left:1065px;top:158px;width:6px;height:480px" />
-      <img class="abs string two-only" src="assets/string-red.svg" alt="" style="left:1276px;top:128px;width:6px;height:106px" />
-      <div class="crop" data-src="garland" data-c="100,271,0,-81.57" style="left:-59px;top:-90px;width:1629px;height:340px"></div>
+      <img class="abs string two-only sway-b" src="assets/string-green.svg" alt="" style="left:829px;top:83px;width:6px;height:246px" />
+      <img class="abs string two-only sway-c" src="assets/string-gold.svg" alt="" style="left:1065px;top:158px;width:6px;height:480px" />
+      <img class="abs string two-only sway-a" src="assets/string-red.svg" alt="" style="left:1276px;top:128px;width:6px;height:151px" />
+      <div class="crop" data-src="garland" data-c="100.655,298.542,-0.459,-95.627" style="left:10px;top:4px;width:1492px;height:335.4px"></div>
 
       <img id="final-strip" class="abs" alt="Your photostrip" />
 
-      <button class="ornament" id="orn-save" data-action="save">
+      <button class="ornament sway-a" id="orn-save" data-action="save">
         <div class="crop" data-src="ornament-red" data-c="166.67,139.47,-33.33,-15.9" style="left:0;top:0;width:328.347px;height:392.375px"></div>
         <span class="orn-text" style="top:227px">Save<br />&amp;<br />Print</span>
       </button>
-      <button class="ornament" id="orn-new" data-action="new">
+      <button class="ornament sway-b" id="orn-new" data-action="new">
         <div class="crop" data-src="ornament-green" data-c="179.21,146.41,-39.25,-20.64" style="left:0;top:0;width:289.212px;height:354px"></div>
         <span class="orn-text" style="top:202.5px">Start<br />New Photo</span>
       </button>
-      <div class="ornament" id="orn-gold">
+      <div class="ornament sway-c" id="orn-gold">
         <div class="crop" data-src="ornament-gold" data-c="177.94,152.67,-38.97,-22.14" style="left:0;top:0;width:276.71px;height:322.5px"></div>
         <span class="orn-text script dark" style="top:183.25px">Enjoy! :)</span>
       </div>
