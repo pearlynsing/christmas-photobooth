@@ -1,0 +1,69 @@
+# 🎄 Christmas Photobooth
+
+A hand-tracked Christmas photobooth built from the "Christmas Photobooth" Figma file.
+It uses p5.js and MediaPipe Hands.
+
+**Live site:** https://pearlynsing.github.io/christmas-photobooth/
+
+**Flow:** Home → choose a format (1 or 2 photos) → choose a design (Green Christmas, Red Joy or Winter Wonderland) → "Have fun" → camera → preview (Retake / Next / Finish) → final strip → **Save & Print**.
+
+Open the site in **Chrome or Edge** on the laptop, allow the camera, and press **F11** for full screen.
+
+## On the camera screen
+
+| Do this | What happens |
+| --- | --- |
+| Move your hand | A red circle follows your palm |
+| Make a **fist** over a sticker | You grab it and it follows your hand |
+| **Open** your hand | The sticker stays where it is |
+| Hold your hand over the **camera button** for 3 s | A ring fills up, then 3‑2‑1 and the photo is taken |
+| Mouse | Drag stickers or hover the button. This is handy for testing |
+| `Esc` | Back to the previous screen |
+
+The dashed box in the camera view shows which part of the picture ends up in the strip.
+
+## Saving to OneDrive
+
+The first time you press **Save & Print**, the browser asks you to pick a folder. Choose your OneDrive folder, for example `OneDrive/Christmas Photobooth`, and allow access. After that, every strip is saved straight into that folder, about 1400 × 2200 px each.
+
+- Chrome or Edge may ask you to confirm access again after the browser restarts.
+- To use a different folder, click **change folder** under the strip on the final screen.
+- In browsers that can't save to a folder, such as Safari or Firefox, the strip goes to your Downloads folder.
+
+## Editing
+
+All the files are in `public/`. Every push to `main` redeploys the site automatically within about a minute. The **Actions** tab shows the progress.
+
+Settings you can change in `public/js/config.js`:
+
+- `dwellSeconds`: how long to hover over the camera button (default 3)
+- `printAfterSave`: also open the print dialog after saving (default off)
+- `handMarginX` / `handMarginY`: how far you need to reach to get to the screen edges
+- `cursorSmoothing`: how closely the cursor follows your hand, from jittery to smooth
+- `stripExportScale`: the resolution of the saved strip
+
+## Running it offline (optional)
+
+You need [Node.js](https://nodejs.org) 18 or newer. No `npm install` is needed. Run:
+
+```bash
+npm start
+```
+
+Then open http://localhost:5173. With this local server running, strips are saved without asking for a folder. They go to `<your OneDrive folder>/Christmas Photobooth`, or to the folder in the `PHOTOBOOTH_SAVE_DIR` environment variable.
+
+## Files
+
+```
+public/index.html    all screens, laid out on the 1512×982 Figma artboard
+public/css/styles.css
+public/js/app.js     screen flow and state
+public/js/booth.js   p5.js camera sketch: video, stickers, dwell button, countdown, capture
+public/js/hands.js   MediaPipe Hand Landmarker + fist detection
+public/js/strip.js   composes the final photostrip
+public/js/save.js    saving: local server → chosen folder → download
+public/js/config.js  settings, design colours, strip geometry
+public/assets/       images exported from Figma
+public/vendor/       p5.js, MediaPipe (+ hand model) and fonts, bundled for offline use
+server.js            optional local server that saves straight to OneDrive
+```

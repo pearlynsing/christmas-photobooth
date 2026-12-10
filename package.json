@@ -1,0 +1,13 @@
+{
+  "name": "christmas-photobooth",
+  "version": "1.0.0",
+  "description": "Christmas photobooth with hand-tracked stickers (p5.js + MediaPipe Hands)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=18"
+  }
+}
