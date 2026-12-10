@@ -1,5 +1,6 @@
 // MediaPipe Hand Landmarker wrapper: turns raw landmarks into simple "hand cursors"
-// with a smoothed position and a debounced fist (clenched) state.
+// with a smoothed position, a debounced fist (clenched) state and a debounced pinch
+// (thumb tip touching index tip) state with its own smoothed pinch point.
 import { FilesetResolver, HandLandmarker } from '../vendor/mediapipe/vision_bundle.mjs';
 import { CONFIG } from './config.js';
 
@@ -7,6 +8,10 @@ const WRIST = 0;
 // [tip, pip, mcp] for index, middle, ring, pinky
 const FINGERS = [[8, 6, 5], [12, 10, 9], [16, 14, 13], [20, 18, 17]];
 const PALM = [0, 5, 9, 13, 17];
+const THUMB_TIP = 4, INDEX_TIP = 8, MIDDLE_MCP = 9;
+// Thumb–index gap relative to the hand's size (wrist to middle knuckle). Two thresholds
+// so the pinch doesn't flicker when the fingers hover around the limit.
+const PINCH_ON = 0.3, PINCH_OFF = 0.45;
 
 let landmarker = null;
 let lastVideoTime = -1;
@@ -44,11 +49,16 @@ function isFistPose(lm) {
   return folded >= 3;
 }
 
+/** Thumb–index gap divided by hand size (small = pinched). */
+function pinchRatio(lm) {
+  return dist(lm[THUMB_TIP], lm[INDEX_TIP]) / Math.max(1e-6, dist(lm[WRIST], lm[MIDDLE_MCP]));
+}
+
 /**
  * Detect hands in the current video frame.
  * @param {HTMLVideoElement} video
  * @param {(nx:number, ny:number) => {x:number,y:number}} toStage maps mirrored-normalised coords to stage px
- * @returns {Array<{id:number,x:number,y:number,fist:boolean}>}
+ * @returns {Array<{id:number,x:number,y:number,fist:boolean,pinch:boolean,px:number,py:number}>}
  */
 export function detectHands(video, toStage) {
   if (!landmarker || video.readyState < 2) return activeTracks();
@@ -65,6 +75,8 @@ export function detectHands(video, toStage) {
     nx /= PALM.length; ny /= PALM.length;
     const p = toStage(1 - nx, ny); // mirror: selfie view
     const fistNow = isFistPose(lm);
+    const ratio = pinchRatio(lm);
+    const pp = toStage(1 - (lm[THUMB_TIP].x + lm[INDEX_TIP].x) / 2, (lm[THUMB_TIP].y + lm[INDEX_TIP].y) / 2);
 
     // Match to the nearest existing track.
     let best = null, bestD = 250;
@@ -74,7 +86,8 @@ export function detectHands(video, toStage) {
       if (d < bestD) { best = t; bestD = d; }
     }
     if (!best) {
-      best = { id: Math.random(), x: p.x, y: p.y, fist: false, fistVotes: 0, lost: 0 };
+      best = { id: Math.random(), x: p.x, y: p.y, fist: false, fistVotes: 0,
+        pinch: false, pinchVotes: 0, px: pp.x, py: pp.y, lost: 0 };
       tracks.push(best);
     }
     const a = CONFIG.cursorSmoothing;
@@ -84,6 +97,13 @@ export function detectHands(video, toStage) {
     best.fistVotes = Math.max(-3, Math.min(3, best.fistVotes + (fistNow ? 1 : -1)));
     if (best.fistVotes >= 2) best.fist = true;
     if (best.fistVotes <= -2) best.fist = false;
+    // A clenched fist also brings thumb and index together, so it never counts as a pinch.
+    const pinchNow = !fistNow && (best.pinch ? ratio < PINCH_OFF : ratio < PINCH_ON);
+    best.pinchVotes = Math.max(-3, Math.min(3, best.pinchVotes + (pinchNow ? 1 : -1)));
+    if (best.pinchVotes >= 2) best.pinch = true;
+    if (best.pinchVotes <= -2 || best.fist) best.pinch = false;
+    best.px += (pp.x - best.px) * a;
+    best.py += (pp.y - best.py) * a;
     best.lost = 0;
     seen.add(best);
   }

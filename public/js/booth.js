@@ -1,8 +1,10 @@
 // p5.js sketch for the camera screen (Figma frames "05 Camera" and "06 Countdown").
 // - Selfie video inside the gold frame
 // - Stickers that a hand can grab with a clenched fist and drop by opening it
+// - Two hands pinching (thumb + index) on a sticker resize and rotate it
 // - Camera button: hover a hand over it (CONFIG.dwellSeconds) to start the countdown
-// The mouse works too (drag stickers, hover the button), which is handy for testing.
+// The mouse works too (drag stickers, hover the button; wheel resizes, Shift+wheel rotates),
+// which is handy for testing.
 import { CONFIG, slotAspect } from './config.js';
 import { initHands, detectHands, handsReady, resetHands } from './hands.js';
 
@@ -43,14 +45,36 @@ function trayStickers() {
     list.forEach((d, i) => {
       const w = d.w * d.scale, h = d.h * d.scale;
       const k = Math.min(1, (slotW - 2 * TRAY.pad) / w, (slotH - 2 * TRAY.pad) / h);
-      out.push({ ...d, w, h, k, kTarget: k, cx: x0 + slotW * (i + 0.5), cy: (TRAY.top + TRAY.bottom) / 2 });
+      out.push({ ...d, w, h, k, kTarget: k, size: 1, rot: 0, cx: x0 + slotW * (i + 0.5), cy: (TRAY.top + TRAY.bottom) / 2 });
     });
   }
   return out;
 }
 
-/** Where a sticker is currently drawn. */
-const rectOf = (s) => ({ x: s.cx - (s.w * s.k) / 2, y: s.cy - (s.h * s.k) / 2, w: s.w * s.k, h: s.h * s.k });
+// Limits for the two-hand pinch, relative to the sticker's full size.
+const SIZE_MIN = 0.35, SIZE_MAX = 2.5;
+
+/** Current drawn scale of a sticker (tray thumbnail growth × user size). */
+const scaleOf = (s) => s.k * s.size;
+
+/** Point (stage px) -> the sticker's own unrotated, unscaled frame, relative to its centre. */
+function stickerSpace(s, x, y) {
+  const dx = x - s.cx, dy = y - s.cy, c = Math.cos(-s.rot), n = Math.sin(-s.rot), k = scaleOf(s);
+  return { x: (dx * c - dy * n) / k, y: (dx * n + dy * c) / k };
+}
+
+/** Is a stage point on the sticker (taking rotation and size into account)? */
+function hits(s, x, y) {
+  const l = stickerSpace(s, x, y);
+  return Math.abs(l.x) <= s.w / 2 && Math.abs(l.y) <= s.h / 2;
+}
+
+/** Axis-aligned bounds of the (possibly rotated) sticker. */
+function boundsOf(s) {
+  const k = scaleOf(s), c = Math.abs(Math.cos(s.rot)), n = Math.abs(Math.sin(s.rot));
+  const bw = (s.w * c + s.h * n) * k, bh = (s.w * n + s.h * c) * k;
+  return { x: s.cx - bw / 2, y: s.cy - bh / 2, w: bw, h: bh };
+}
 
 const images = {};
 function loadImg(name) {
@@ -87,7 +111,8 @@ export function createBooth({ holder, statusEl, onCapture }) {
   let format = 1;
   let active = false;
   let stickers = [];
-  const holds = new Map(); // inputId -> { sticker, dx, dy }
+  const holds = new Map(); // inputId -> { sticker, ox, oy } (grab point in the sticker's own frame)
+  let twist = null; // two-hand pinch: { sticker, a, b (input ids), d0, ang0, size0, rot0 }
   let mouse = null; // { id:'mouse', x, y, fist }
   let dwellStart = null;
   let countdownStart = null;
@@ -102,6 +127,7 @@ export function createBooth({ holder, statusEl, onCapture }) {
   function resetStickers() {
     stickers = trayStickers();
     holds.clear();
+    twist = null;
   }
 
   function cropRect() {
@@ -156,13 +182,40 @@ export function createBooth({ holder, statusEl, onCapture }) {
   }
 
   function stickerAt(x, y) {
-    for (let i = stickers.length - 1; i >= 0; i--) {
-      const r = rectOf(stickers[i]);
-      if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) return stickers[i];
-    }
+    for (let i = stickers.length - 1; i >= 0; i--) if (hits(stickers[i], x, y)) return stickers[i];
     return null;
   }
-  const isHeld = (s) => [...holds.values()].some((h) => h.sticker === s);
+  const isHeld = (s) => [...holds.values()].some((h) => h.sticker === s) || twist?.sticker === s;
+
+  function toFront(s) {
+    stickers.splice(stickers.indexOf(s), 1);
+    stickers.push(s);
+  }
+
+  /** Two hands pinching: the gap between the pinch points sets the size, its angle sets the rotation. */
+  function updateTwist(inputs) {
+    const pinching = inputs.filter((i) => i.pinch && !holds.has(i.id));
+    if (twist) {
+      const a = pinching.find((i) => i.id === twist.a), b = pinching.find((i) => i.id === twist.b);
+      if (!a || !b) { twist = null; return; } // a hand let go: keep the new size and angle
+      const s = twist.sticker;
+      const d = Math.max(1, Math.hypot(b.px - a.px, b.py - a.py));
+      s.size = Math.max(SIZE_MIN, Math.min(SIZE_MAX, twist.size0 * (d / twist.d0)));
+      s.rot = twist.rot0 + (Math.atan2(b.py - a.py, b.px - a.px) - twist.ang0);
+      return;
+    }
+    if (pinching.length < 2) return;
+    const [a, b] = pinching;
+    const mx = (a.px + b.px) / 2, my = (a.py + b.py) / 2;
+    const s = stickerAt(mx, my) || stickerAt(a.px, a.py) || stickerAt(b.px, b.py);
+    if (!s || isHeld(s)) return;
+    const d0 = Math.max(1, Math.hypot(b.px - a.px, b.py - a.py));
+    // A tray thumbnail grows to full size first; fold that into the starting size so it doesn't jump.
+    s.size *= s.k;
+    s.k = s.kTarget = 1;
+    twist = { sticker: s, a: a.id, b: b.id, d0, ang0: Math.atan2(b.py - a.py, b.px - a.px), size0: s.size, rot0: s.rot };
+    toFront(s);
+  }
 
   function updateInputs(inputs) {
     const ids = new Set(inputs.map((i) => i.id));
@@ -172,26 +225,29 @@ export function createBooth({ holder, statusEl, onCapture }) {
       const hold = holds.get(inp.id);
       if (hold) {
         if (inp.fist) {
-          // Keep the grabbed point under the hand while the sticker grows to full size.
-          hold.sticker.cx = inp.x - hold.ox * hold.sticker.k;
-          hold.sticker.cy = inp.y - hold.oy * hold.sticker.k;
+          // Keep the grabbed point under the hand (with its size and angle) while the sticker grows.
+          const s = hold.sticker, k = scaleOf(s), c = Math.cos(s.rot), n = Math.sin(s.rot);
+          s.cx = inp.x - (hold.ox * c - hold.oy * n) * k;
+          s.cy = inp.y - (hold.ox * n + hold.oy * c) * k;
         } else {
           holds.delete(inp.id); // hand opened: sticker stays where it is
         }
       } else if (inp.fist) {
         const s = stickerAt(inp.x, inp.y);
         if (s && !isHeld(s)) {
-          holds.set(inp.id, { sticker: s, ox: (inp.x - s.cx) / s.k, oy: (inp.y - s.cy) / s.k });
+          const l = stickerSpace(s, inp.x, inp.y);
+          holds.set(inp.id, { sticker: s, ox: l.x, oy: l.y });
           s.kTarget = 1; // grow from tray thumbnail to full size
-          stickers.splice(stickers.indexOf(s), 1);
-          stickers.push(s); // bring to front
+          toFront(s);
         }
       }
     }
 
+    updateTwist(inputs);
+
     // Camera button dwell (a hand that's carrying a sticker doesn't count).
     if (countdownStart !== null) return;
-    const onButton = inputs.some((i) => !holds.has(i.id)
+    const onButton = inputs.some((i) => !holds.has(i.id) && !i.pinch
       && Math.hypot(i.x - BUTTON.cx, i.y - BUTTON.cy) <= BUTTON.r + 18);
     if (onButton) {
       dwellStart ??= performance.now();
@@ -199,6 +255,7 @@ export function createBooth({ holder, statusEl, onCapture }) {
         dwellStart = null;
         countdownStart = performance.now();
         holds.clear();
+        twist = null;
       }
     } else {
       dwellStart = null;
@@ -226,24 +283,23 @@ export function createBooth({ holder, statusEl, onCapture }) {
 
   function drawStickers(ctx, hovered, onlyInFrame = false) {
     for (const s of stickers) {
-      const r = rectOf(s);
       if (onlyInFrame) {
+        const r = boundsOf(s);
         const overlaps = r.x < INNER.x + INNER.w && r.x + r.w > INNER.x && r.y < INNER.y + INNER.h && r.y + r.h > INNER.y;
         if (!overlaps) continue;
       }
       const lifted = isHeld(s) || hovered.has(s);
+      const k = scaleOf(s) * (lifted ? (isHeld(s) ? 1.08 : 1.04) : 1);
       ctx.save();
       if (lifted) {
-        const cx = s.cx, cy = s.cy;
-        const k = isHeld(s) ? 1.08 : 1.04;
-        ctx.translate(cx, cy);
-        ctx.scale(k, k);
-        ctx.translate(-cx, -cy);
         ctx.shadowColor = 'rgba(0,0,0,0.25)';
         ctx.shadowBlur = 18;
         ctx.shadowOffsetY = 6;
       }
-      drawCropped(ctx, r, s.name, s.c);
+      ctx.translate(s.cx, s.cy);
+      ctx.rotate(s.rot);
+      const w = s.w * k, h = s.h * k;
+      drawCropped(ctx, { x: -w / 2, y: -h / 2, w, h }, s.name, s.c);
       ctx.restore();
     }
   }
@@ -306,7 +362,37 @@ export function createBooth({ holder, statusEl, onCapture }) {
     ctx.restore();
   }
 
+  function drawTwist(ctx, inputs) {
+    if (!twist) return;
+    const a = inputs.find((i) => i.id === twist.a), b = inputs.find((i) => i.id === twist.b);
+    if (!a || !b) return;
+    ctx.save();
+    ctx.setLineDash([10, 8]);
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+    ctx.beginPath();
+    ctx.moveTo(a.px, a.py);
+    ctx.lineTo(b.px, b.py);
+    ctx.stroke();
+    ctx.restore();
+  }
+
   function drawCursor(ctx, inp) {
+    if (inp.pinch) {
+      // Pinch: a small green dot right at the fingertips.
+      ctx.save();
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#ffffff';
+      ctx.fillStyle = 'rgba(45, 104, 52, 0.9)';
+      ctx.shadowColor = 'rgba(0,0,0,0.3)';
+      ctx.shadowBlur = 8;
+      ctx.beginPath();
+      ctx.arc(inp.px, inp.py, 14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+      return;
+    }
     ctx.save();
     ctx.lineWidth = 5;
     ctx.strokeStyle = '#ffffff';
@@ -350,6 +436,17 @@ export function createBooth({ holder, statusEl, onCapture }) {
       el.addEventListener('pointerdown', (e) => { el.setPointerCapture(e.pointerId); mouse = { id: 'mouse', ...toLocal(e), fist: true }; });
       el.addEventListener('pointerup', (e) => { mouse = { id: 'mouse', ...toLocal(e), fist: false }; });
       el.addEventListener('pointerleave', () => { mouse = null; });
+      // Mouse stand-in for the two-hand pinch: wheel resizes, Shift+wheel rotates.
+      el.addEventListener('wheel', (e) => {
+        const pt = toLocal(e);
+        const s = stickerAt(pt.x, pt.y);
+        if (!s || countdownStart !== null) return;
+        e.preventDefault();
+        const delta = e.deltaY || e.deltaX;
+        if (e.shiftKey) s.rot += Math.sign(delta) * (Math.PI / 36);
+        else s.size = Math.max(SIZE_MIN, Math.min(SIZE_MAX, s.size * Math.exp(-delta * 0.0015)));
+        s.kTarget = 1;
+      }, { passive: false });
       p.noLoop();
     };
 
@@ -367,7 +464,11 @@ export function createBooth({ holder, statusEl, onCapture }) {
 
       // Hover highlight for open hands over a sticker.
       const hovered = new Set();
-      for (const i of inputs) if (!i.fist) { const s = stickerAt(i.x, i.y); if (s) hovered.add(s); }
+      for (const i of inputs) {
+        if (i.fist) continue;
+        const s = i.pinch ? stickerAt(i.px, i.py) : stickerAt(i.x, i.y);
+        if (s) hovered.add(s);
+      }
 
       p.background('#faf1e1');
       ctx.fillStyle = '#bb9858';
@@ -380,6 +481,7 @@ export function createBooth({ holder, statusEl, onCapture }) {
         drawHint(ctx);
         drawButton(ctx, now);
         drawStickers(ctx, hovered);
+        drawTwist(ctx, inputs);
         for (const i of inputs) if (i.id !== 'mouse') drawCursor(ctx, i);
       } else {
         drawStickers(ctx, hovered, true);
@@ -421,7 +523,7 @@ export function createBooth({ holder, statusEl, onCapture }) {
       dwellStart = null;
       countdownStart = null;
       flashUntil = 0;
-      holds.clear();
+      resetStickers(); // every photo (and every retake) starts with the stickers back in the tray
       resetHands();
       if (!p5inst) p5inst = new window.p5(sketch, holder);
       p5inst.loop();

@@ -219,8 +219,6 @@ button:focus-visible { outline: 3px dashed var(--gold-border); outline-offset: 6
 
 /* Final */
 #final-strip { left: 114.52px; top: 149px; width: 468.968px; height: 738px; box-shadow: 4px 8px 18px rgba(0, 0, 0, 0.18); }
-.two-only { display: none; }
-[data-screen='final'].two .two-only { display: block; }
 [data-screen='final'].two #final-strip { left: 127px; top: 143px; width: 473px; height: 744.345px; }
 
 /* Ornaments sway gently. Each string swings with the same timing around the same pivot
@@ -234,12 +232,19 @@ button:focus-visible { outline: 3px dashed var(--gold-border); outline-offset: 6
 @keyframes sway { 0%, 100% { rotate: calc(var(--amp) * -1); } 50% { rotate: var(--amp); } }
 button.ornament:hover { filter: brightness(1.08) drop-shadow(0 6px 10px rgba(0, 0, 0, 0.18)); }
 @media (prefers-reduced-motion: reduce) { .sway-a, .sway-b, .sway-c, .wiggle { animation: none; } }
-#orn-save { left: 1113.9px; top: 222.63px; width: 328.347px; height: 392.375px; }
-#orn-new { left: 687.41px; top: 272px; width: 289.212px; height: 354px; }
-#orn-gold { left: 929.64px; top: 600px; width: 276.71px; height: 322.5px; pointer-events: none; }
-[data-screen='final'].two #orn-save { left: 1114.83px; top: 253px; transform-origin: 164.17px -122px; }
-[data-screen='final'].two #orn-new { top: 312px; transform-origin: 144.59px -226px; }
-[data-screen='final'].two #orn-gold { transform-origin: 138.36px -439px; }
+/* Strings start inside the garland's foliage (so their tops stay hidden) and end at the
+   ornament caps. Each ornament pivots around its string's top point. */
+.string { width: 6px; }
+#str-green { left: 829px; top: 117px; height: 172px; }
+#str-gold { left: 1065px; top: 237px; height: 401px; }
+#str-red { left: 1275px; top: 197px; height: 52px; }
+#orn-save { left: 1113.9px; top: 222.63px; width: 328.347px; height: 392.375px; transform-origin: 164.1px -22.63px; }
+#orn-new { left: 687.41px; top: 272px; width: 289.212px; height: 354px; transform-origin: 144.59px -152px; }
+#orn-gold { left: 929.64px; top: 600px; width: 276.71px; height: 322.5px; pointer-events: none; transform-origin: 138.36px -360px; }
+[data-screen='final'].two #str-green { height: 212px; }
+[data-screen='final'].two #str-red { left: 1276px; height: 82px; }
+[data-screen='final'].two #orn-save { left: 1114.83px; top: 253px; transform-origin: 164.17px -53px; }
+[data-screen='final'].two #orn-new { top: 312px; transform-origin: 144.59px -192px; }
 .orn-text {
   position: absolute;
   left: 0;

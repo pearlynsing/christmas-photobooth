@@ -16,13 +16,14 @@ Open the site in **Chrome or Edge** on the laptop, allow the camera, and press *
 | Move your hand | A red circle follows your palm |
 | Make a **fist** over a sticker | You grab it, it grows to full size and follows your hand |
 | **Open** your hand | The sticker stays where it is |
+| **Pinch** (thumb + index) with **both hands** on a sticker | Pull your hands apart or together to resize it; turn them to rotate it. Let go and it keeps that size and angle, and a fist still moves it |
 | Hold your hand over the **camera button** for 2 s | A ring fills up, then 3‑2‑1 and the photo is taken |
-| Mouse | Drag stickers or hover the button. This is handy for testing |
+| Mouse | Drag stickers or hover the button. The wheel resizes a sticker and Shift + wheel rotates it. This is handy for testing |
 | `Esc` | Back to the previous screen |
 
 The dashed box in the camera view shows which part of the picture ends up in the strip.
 
-There are seven stickers: antlers, Santa hat, a "HO HO HO!" speech bubble, "Merry Christmas" lettering, and gift, present and snowman glasses. Their sizes are set in the `STICKERS` list at the top of `public/js/booth.js`.
+There are seven stickers: antlers, Santa hat, a "HO HO HO!" speech bubble, "Merry Christmas" lettering, and gift, present and snowman glasses. Their sizes are set in the `STICKERS` list at the top of `public/js/booth.js`. Every new photo and every retake starts with the stickers back in the tray.
 
 ## Saving to OneDrive
 
@@ -61,7 +62,7 @@ public/index.html    all screens, laid out on the 1512×982 Figma artboard
 public/css/styles.css
 public/js/app.js     screen flow and state
 public/js/booth.js   p5.js camera sketch: video, stickers, dwell button, countdown, capture
-public/js/hands.js   MediaPipe Hand Landmarker + fist detection
+public/js/hands.js   MediaPipe Hand Landmarker + fist and pinch detection
 public/js/strip.js   composes the final photostrip
 public/js/save.js    saving: local server → chosen folder → download
 public/js/config.js  settings, design colours, strip geometry
