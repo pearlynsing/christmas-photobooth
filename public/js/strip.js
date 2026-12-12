@@ -47,16 +47,6 @@ function place(ctx, name, cx, cy, w, deg = 0) {
   ctx.drawImage(img, -w / 2, -h / 2, w, h);
   ctx.restore();
 }
-/** Draw an image centred at (cx, cy) stretched to w × h, rotated by `deg`. */
-function placeWH(ctx, name, cx, cy, w, h, deg = 0) {
-  const img = images[name];
-  if (!img?.naturalWidth) return;
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.rotate((deg * Math.PI) / 180);
-  ctx.drawImage(img, -w / 2, -h / 2, w, h);
-  ctx.restore();
-}
 /** Image height for a given width. */
 function heightOf(name, w) {
   const img = images[name];
@@ -330,9 +320,10 @@ const DRAW = {
     for (const s of L.slots) snowCap(ctx, r, s.x - band + 2, s.x + s.w + band - 2, s.y + s.h + band / 2, 7.5);
 
     // fairy lights draped across the top-left corner
-    // stretched out along the top border so the swags stay shallow
-    const span = L.slots.length > 1 ? 0.86 : 0.72; // 1 photo: stop short of the corner snowflakes
-    placeWH(ctx, 'winter-lights', w * (span / 2 - 0.03), 44, w * span, 96, -1);
+    // two shallow swags along the top border from the top-left corner (length as in the sketch),
+    // kept level so both ends rest on the border; drawn at the image's own proportions
+    const lightsW = 176;
+    place(ctx, 'winter-lights', lightsW / 2 - 6, heightOf('winter-lights', lightsW) / 2 + 3, lightsW, 0);
     if (L.slots.length > 1) {
       // two snowflakes on the right, between the photos
       place(ctx, 'winter-flake-big', w - 38, L.midY + 10, 60, 12);
