@@ -225,7 +225,7 @@ function printStrip(dataUrl) {
   if (!w) return;
   w.document.write(`<!DOCTYPE html><title>Photostrip</title>
     <style>@page{margin:0}html,body{margin:0;height:100%;display:flex;align-items:center;justify-content:center}
-    img{max-width:100%;max-height:100%}</style>
+    img{width:${CONFIG.stripPrint.widthMm}mm;height:${CONFIG.stripPrint.heightMm}mm}</style>
     <img src="${dataUrl}" onload="setTimeout(()=>{print();close()},200)">`);
   w.document.close();
 }

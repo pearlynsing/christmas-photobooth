@@ -15,8 +15,8 @@ export const CONFIG = {
    */
   handMarginX: 0.12,
   handMarginY: 0.1,
-  /** Pixel scale of the saved photostrip relative to the on-screen design (3 ≈ 1400 × 2200 px). */
-  stripExportScale: 3,
+  /** Printed size of a photostrip and the resolution it is saved at (54 × 85 mm at 600 dpi = 1276 × 2008 px). */
+  stripPrint: { widthMm: 54, heightMm: 85, dpi: 600 },
   /** Also open the browser's print dialog after saving the strip. */
   printAfterSave: false,
 };
@@ -29,10 +29,12 @@ export const DESIGNS = {
 };
 
 // Strip geometry from the final screens (design px). Slot rects include their 4px border.
+// Strips are exactly 54 × 85 mm in shape, so the height follows from the width.
+const STRIP_RATIO = 85 / 54;
 export const STRIPS = {
-  1: { w: 468.968, h: 738, border: 4, slots: [{ x: 17.64, y: 17.64, w: 434.42, h: 555.705 }] },
+  1: { w: 468.968, h: 468.968 * STRIP_RATIO, border: 4, slots: [{ x: 17.64, y: 17.64, w: 434.42, h: 555.705 }] },
   2: {
-    w: 473, h: 744.345, border: 4,
+    w: 473, h: 473 * STRIP_RATIO, border: 4,
     slots: [
       { x: 17.79, y: 17.79, w: 437.822, h: 271.45 },
       { x: 17.79, y: 306.93, w: 437.822, h: 271.45 },

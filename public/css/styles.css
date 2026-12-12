@@ -172,7 +172,7 @@ button:focus-visible { outline: 3px dashed var(--gold-border); outline-offset: 6
 .design-strip {
   position: absolute;
   width: 270.705px;
-  height: 426px;
+  height: 426.11px; /* 54 × 85 mm shape */
   transform-origin: 50% 0;
   transition: transform 0.25s ease;
 }
@@ -212,8 +212,8 @@ button:focus-visible { outline: 3px dashed var(--gold-border); outline-offset: 6
 #preview-img { position: absolute; top: 0; height: 717px; left: 50%; transform: translateX(-50%); }
 
 /* Final */
-#final-strip { left: 114.52px; top: 149px; width: 468.968px; height: 738px; box-shadow: 4px 8px 18px rgba(0, 0, 0, 0.18); }
-[data-screen='final'].two #final-strip { left: 127px; top: 143px; width: 473px; height: 744.345px; }
+#final-strip { left: 114.52px; top: 149px; width: 468.968px; height: 738.19px; box-shadow: 4px 8px 18px rgba(0, 0, 0, 0.18); }
+[data-screen='final'].two #final-strip { left: 127px; top: 143px; width: 473px; height: 744.537px; }
 
 /* Ornaments sway gently. Each string swings with the same timing around the same pivot
    (the point where it hangs from the garland), so ornament and string move together. */

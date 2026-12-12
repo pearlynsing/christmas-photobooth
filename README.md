@@ -29,7 +29,7 @@ There are seven stickers: antlers, Santa hat, a "HO HO HO!" speech bubble, "Merr
 
 ## Saving to OneDrive
 
-The first time you press **Save & Print**, the browser asks you to pick a folder. Choose your OneDrive folder, for example `OneDrive/Christmas Photobooth`, and allow access. After that, every strip is saved straight into that folder, about 1400 × 2200 px each.
+The first time you press **Save & Print**, the browser asks you to pick a folder. Choose your OneDrive folder, for example `OneDrive/Christmas Photobooth`, and allow access. After that, every strip is saved straight into that folder as a 1276 × 2008 px PNG (600 dpi), which prints at exactly 54 × 85 mm.
 
 - Chrome or Edge may ask you to confirm access again after the browser restarts.
 - To use a different folder, click **change folder** in the bottom-right corner of the final screen.
@@ -45,7 +45,7 @@ Settings you can change in `public/js/config.js`:
 - `printAfterSave`: also open the print dialog after saving (default off)
 - `handMarginX` / `handMarginY`: how far you need to reach to get to the screen edges
 - `cursorSmoothing`: how closely the cursor follows your hand, from jittery to smooth
-- `stripExportScale`: the resolution of the saved strip
+- `stripPrint`: the strip's printed size (54 × 85 mm) and the resolution it's saved at (600 dpi, 1276 × 2008 px)
 
 ## Running it offline (optional)
 

@@ -359,13 +359,29 @@ export function drawStrip(ctx, format, designKey, photos = []) {
   ctx.restore();
 }
 
-/** Render a strip to a new canvas at `scale` × strip px. */
-export async function renderStrip(format, designKey, photos = [], scale = CONFIG.stripExportScale) {
+/** Pixel size of the saved strip: its printed size (54 × 85 mm) at CONFIG.stripPrint.dpi. */
+function printSize() {
+  const { widthMm, heightMm, dpi } = CONFIG.stripPrint;
+  return { w: Math.round((widthMm / 25.4) * dpi), h: Math.round((heightMm / 25.4) * dpi) };
+}
+
+/**
+ * Render a strip to a new canvas, at `scale` × strip px, or (no scale) at its exact print size.
+ * The scale is always the same both ways, so nothing is stretched.
+ */
+export async function renderStrip(format, designKey, photos = [], scale) {
   await loadStripAssets();
   const L = STRIPS[format];
   const canvas = document.createElement('canvas');
-  canvas.width = Math.round(L.w * scale);
-  canvas.height = Math.round(L.h * scale);
+  if (scale === undefined) {
+    const px = printSize();
+    canvas.width = px.w;
+    canvas.height = px.h;
+    scale = px.w / L.w;
+  } else {
+    canvas.width = Math.round(L.w * scale);
+    canvas.height = Math.round(L.h * scale);
+  }
   const ctx = canvas.getContext('2d');
   ctx.scale(scale, scale);
   drawStrip(ctx, format, designKey, photos);
