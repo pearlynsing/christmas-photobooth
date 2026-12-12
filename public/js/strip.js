@@ -47,6 +47,16 @@ function place(ctx, name, cx, cy, w, deg = 0) {
   ctx.drawImage(img, -w / 2, -h / 2, w, h);
   ctx.restore();
 }
+/** Draw an image centred at (cx, cy) stretched to w × h, rotated by `deg`. */
+function placeWH(ctx, name, cx, cy, w, h, deg = 0) {
+  const img = images[name];
+  if (!img?.naturalWidth) return;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate((deg * Math.PI) / 180);
+  ctx.drawImage(img, -w / 2, -h / 2, w, h);
+  ctx.restore();
+}
 /** Image height for a given width. */
 function heightOf(name, w) {
   const img = images[name];
@@ -246,10 +256,10 @@ const DRAW = {
     const textW = 268;
     place(ctx, 'green-merry', 24 + textW / 2, (L.bottom + h) / 2 + 2, textW, -4);
     // holly between the photos, or (1 photo) at the photo's bottom-left corner above the lettering
-    if (L.slots.length > 1) place(ctx, 'green-holly', L.left + 26, L.midY - 2, 104, -16);
+    if (L.slots.length > 1) place(ctx, 'green-holly', L.left + 40, L.midY - 2, 104, -16);
     else place(ctx, 'green-holly', L.left + 38, L.bottom - 14, 104, -10);
     place(ctx, 'green-bells', w - 60, 38, 122, 6);
-    const treeH = 166, treeW = treeH * (images['green-tree']?.naturalWidth / images['green-tree']?.naturalHeight || 0.62);
+    const treeH = 182, treeW = treeH * (images['green-tree']?.naturalWidth / images['green-tree']?.naturalHeight || 0.62);
     place(ctx, 'green-tree', w - 74, h - 8 - treeH / 2, treeW, 2);
   },
 
@@ -277,9 +287,9 @@ const DRAW = {
     place(ctx, 'red-bauble-drop', w - 48, 140 - heightOf('red-bauble-drop', drop) / 2, drop, 0);
     const heartY = L.slots.length > 1 ? L.midY - 4 : L.slots[0].y + L.slots[0].h * 0.42;
     place(ctx, 'red-candy-heart', L.left + 30, heartY, 76, -12);
-    const giftW = 146, giftH = heightOf('red-gifts', giftW);
+    const giftW = 158, giftH = heightOf('red-gifts', giftW);
     place(ctx, 'red-gifts', 18 + giftW / 2, h - 10 - giftH / 2, giftW, -2);
-    place(ctx, 'red-joy', w - 26 - 112, (L.bottom + h) / 2 + 6, 224, 3);
+    place(ctx, 'red-joy', w - 26 - 112, (L.bottom + h) / 2 - 8, 224, 3);
   },
 
   winter(ctx, L, photos, r) {
@@ -320,7 +330,9 @@ const DRAW = {
     for (const s of L.slots) snowCap(ctx, r, s.x - band + 2, s.x + s.w + band - 2, s.y + s.h + band / 2, 7.5);
 
     // fairy lights draped across the top-left corner
-    place(ctx, 'winter-lights', 118, 66, 271, -3);
+    // stretched out along the top border so the swags stay shallow
+    const span = L.slots.length > 1 ? 0.86 : 0.72; // 1 photo: stop short of the corner snowflakes
+    placeWH(ctx, 'winter-lights', w * (span / 2 - 0.03), 44, w * span, 96, -1);
     if (L.slots.length > 1) {
       // two snowflakes on the right, between the photos
       place(ctx, 'winter-flake-big', w - 38, L.midY + 10, 60, 12);
@@ -328,15 +340,15 @@ const DRAW = {
     } else {
       // two snowflakes at the top-right corner, one at the bottom-left corner of the photo
       place(ctx, 'winter-flake-big', w - 50, 66, 60, 12);
-      place(ctx, 'winter-flake-small', w - 112, 34, 35, -10);
+      place(ctx, 'winter-flake-small', w - 102, 36, 35, -10);
       place(ctx, 'winter-flake-big', L.left + 22, L.bottom - 78, 56, -8);
     }
 
     // ground snow, snowman and lettering
-    const manH = 144, manW = manH * (images['winter-snowman']?.naturalWidth / images['winter-snowman']?.naturalHeight || 0.84);
+    const manH = 160, manW = manH * (images['winter-snowman']?.naturalWidth / images['winter-snowman']?.naturalHeight || 0.84);
     const driftW = 150, driftH = heightOf('winter-drift', driftW);
     place(ctx, 'winter-drift', w - 80, h - 6 - driftH / 2, driftW, 0);
-    place(ctx, 'winter-snowman', w - 82, h - 16 - manH / 2, manW, 2);
+    place(ctx, 'winter-snowman', w - 82, h - 22 - manH / 2, manW, 2);
     place(ctx, 'winter-snow-text', 26 + 122, (L.bottom + h) / 2 + 2, 244, -4);
   },
 };
