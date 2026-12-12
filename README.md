@@ -7,6 +7,8 @@ It uses p5.js and MediaPipe Hands.
 
 **Flow:** Home → choose a format (1 or 2 photos) → choose a design (Green Christmas, Red Joy or Winter Wonderland) → "Have fun" → camera → preview (Retake / Next / Finish) → final strip → **Save & Print**.
 
+**Strip designs:** each design has hand-drawn borders (cream squiggles, cursive loops, or a frosty starry band with snow on the ledges) drawn in code, plus illustrated decor and lettering from `public/assets/strip/` — bells, holly, tree and "Merry Christmas"; baubles, a candy-cane heart, presents and "JOY"; fairy lights, snowflakes, a snowman and "let it snow". To move or resize a piece, change its `place(...)` line in the design's function in `public/js/strip.js`; the same layout is used for the 1- and 2-photo strips.
+
 Open the site in **Chrome or Edge** on the laptop, allow the camera, and press **F11** for full screen.
 
 ## On the camera screen
@@ -63,9 +65,9 @@ public/css/styles.css
 public/js/app.js     screen flow and state
 public/js/booth.js   p5.js camera sketch: video, stickers, dwell button, countdown, capture
 public/js/hands.js   MediaPipe Hand Landmarker + fist and pinch detection
-public/js/strip.js   composes the final photostrip
+public/js/strip.js   draws the three strip designs (final strip, design previews, format cards)
 public/js/save.js    saving: local server → chosen folder → download
-public/js/config.js  settings, design colours, strip geometry
+public/js/config.js  settings, design background colours, strip geometry
 public/assets/       images exported from Figma
 public/vendor/       p5.js, MediaPipe (+ hand model) and fonts, bundled for offline use
 server.js            optional local server that saves straight to OneDrive

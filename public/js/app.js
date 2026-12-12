@@ -1,7 +1,7 @@
 // Screen flow: home → format → design → have fun → camera ⇄ preview → final
 import { CONFIG, DESIGNS } from './config.js';
 import { createBooth } from './booth.js';
-import { composeStrip } from './strip.js';
+import { composeStrip, stripPreview, loadStripAssets } from './strip.js';
 import { saveStrip as saveToFolder, chooseFolder, canPickFolder, savedFolderName } from './save.js';
 
 const stage = document.getElementById('stage');
@@ -15,6 +15,7 @@ const state = {
   photos: [], // HTMLCanvasElement per slot
   index: 0, // which photo is being taken
   stripCanvas: null,
+  stripReady: null, // promise of the strip being drawn
 };
 
 // ---------- Fit the 1512×982 artboard to the window ----------
@@ -61,21 +62,18 @@ for (const holder of $$('.mini-strips')) {
     left: `${cx - ox}px`, top: `${cy - oy}px`, width: `${w}px`, height: `${h}px`, rotate: `${r}deg`,
   });
   for (const st of spec.strips) {
-    const d = DESIGNS[st.d];
-    const strip = document.createElement('div');
+    // The real strip design, scaled to the Figma card width (height follows the strip's shape).
+    const strip = document.createElement('img');
     strip.className = 'mini';
-    strip.style.background = d.bg;
+    strip.alt = '';
+    strip.style.background = DESIGNS[st.d].bg;
     place(strip, st.c, st.s, st.r);
+    strip.style.height = 'auto';
+    stripPreview(Number(holder.dataset.kind), st.d).then((url) => { strip.src = url; });
     holder.appendChild(strip);
-    for (const ph of st.photos) {
-      const photo = document.createElement('div');
-      photo.className = 'mini-photo';
-      photo.style.borderColor = d.border;
-      place(photo, ph.c, ph.s, st.r);
-      holder.appendChild(photo);
-    }
   }
 }
+loadStripAssets();
 
 // ---------- Design options (built for the chosen format) ----------
 const DESIGN_LAYOUT = {
@@ -102,12 +100,10 @@ function buildDesignOptions() {
     btn.className = 'design-strip';
     btn.setAttribute('aria-label', d.label);
     btn.style.cssText = `left:${L.stripsX[i] - 270.705 / 2}px;top:${L.top}px;background:${d.bg};--grow:${L.grow}`;
-    for (const s of L.slots) {
-      const slot = document.createElement('div');
-      slot.className = 'slot';
-      slot.style.cssText = `left:${s.x}px;top:${s.y}px;width:${s.w}px;height:${s.h}px;border-color:${d.border}`;
-      btn.appendChild(slot);
-    }
+    const img = document.createElement('img');
+    img.alt = '';
+    stripPreview(state.format, key, 2.5).then((url) => { img.src = url; });
+    btn.appendChild(img);
     btn.addEventListener('click', () => {
       state.design = key;
       $$('.design-opt').forEach((o) => o.classList.toggle('selected', o.dataset.design === key));
@@ -158,11 +154,18 @@ function renderPreview() {
   next.style.right = last ? '68px' : '51px';
 }
 
-function renderFinal() {
+async function renderFinal() {
   const screen = $('[data-screen="final"]');
   screen.classList.toggle('two', state.format === 2);
-  state.stripCanvas = composeStrip(state.format, state.design, state.photos);
-  $('#final-strip').src = state.stripCanvas.toDataURL('image/png');
+  const img = $('#final-strip');
+  img.removeAttribute('src');
+  state.stripCanvas = null;
+  const job = composeStrip(state.format, state.design, state.photos);
+  state.stripReady = job;
+  const canvas = await job;
+  if (state.stripReady !== job) return; // a newer session started meanwhile
+  state.stripCanvas = canvas;
+  img.src = canvas.toDataURL('image/png');
   $('#toast').hidden = true;
   $('#orn-save').classList.remove('busy');
   updateFolderLink();
@@ -174,6 +177,7 @@ function resetSession() {
   state.photos = [];
   state.index = 0;
   state.stripCanvas = null;
+  state.stripReady = null;
   booth.resetStickers();
 }
 
@@ -192,13 +196,14 @@ async function saveStrip() {
   if (btn.classList.contains('busy')) return;
   btn.classList.add('busy');
   try {
-    const out = await saveToFolder(state.stripCanvas, { format: state.format, design: state.design });
+    const canvas = state.stripCanvas || await state.stripReady;
+    const out = await saveToFolder(canvas, { format: state.format, design: state.design });
     if (out.method === 'download') {
       toast('The strip was downloaded to your Downloads folder.', !canPickFolder());
     } else {
       toast(`Saved! 🎄 ${out.where}`);
     }
-    if (CONFIG.printAfterSave) printStrip(state.stripCanvas.toDataURL('image/png'));
+    if (CONFIG.printAfterSave) printStrip(canvas.toDataURL('image/png'));
     updateFolderLink();
   } catch (err) {
     console.error(err);

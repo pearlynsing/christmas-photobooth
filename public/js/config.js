@@ -21,11 +21,11 @@ export const CONFIG = {
   printAfterSave: false,
 };
 
-// Photostrip designs, colours taken from the Figma file.
+// Photostrip designs. The decor for each one is drawn in strip.js; `bg` is the strip's background.
 export const DESIGNS = {
-  green: { label: 'Green Christmas', bg: '#19431e', border: '#efc331' },
-  red: { label: 'Red Joy', bg: '#9c191c', border: '#efc331' },
-  winter: { label: 'Winter Wonderland', bg: '#bad8ff', border: '#2d6834' },
+  green: { label: 'Green Christmas', bg: '#2b4a2c' },
+  red: { label: 'Red Joy', bg: '#7d2722' },
+  winter: { label: 'Winter Wonderland', bg: '#c6d6f6' },
 };
 
 // Strip geometry from the final screens (design px). Slot rects include their 4px border.
