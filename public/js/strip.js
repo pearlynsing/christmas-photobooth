@@ -101,19 +101,29 @@ function wobblyRect(r, x, y, w, h, wob = 0.6) {
   return pts;
 }
 
-/** Dashed hand-drawn squiggles along a straight line (green design). */
+/** Hand-drawn wavy dashes with a dot in each gap ("~ . ~ ."), along a straight line (green design). */
 function squiggles(ctx, r, x0, y0, x1, y1, color) {
   const len = Math.hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / len, uy = (y1 - y0) / len;
-  let s = r() * 10;
-  while (s < len - 10) {
-    const seg = Math.min(len - s, 26 + r() * 34), phase = r() * Math.PI * 2, amp = 2 + r() * 1.1;
+  let s = r() * 6;
+  while (s < len - 8) {
+    const seg = Math.min(len - s, 15 + r() * 9), phase = -Math.PI / 2 + (r() - 0.5) * 0.8, amp = 2 + r() * 0.9;
     const pts = [];
-    for (let t = 0; t <= seg; t += 1.5) {
-      const off = amp * Math.sin(phase + (t / 13) * Math.PI * 2) + (r() - 0.5) * 0.5;
+    for (let t = 0; t <= seg; t += 1.2) {
+      const off = amp * Math.sin(phase + (t / 12) * Math.PI * 2) + (r() - 0.5) * 0.4;
       pts.push([x0 + ux * (s + t) - uy * off, y0 + uy * (s + t) + ux * off]);
     }
     if (pts.length > 2) pencil(ctx, pts, color, 1.7);
-    s += seg + 7 + r() * 8;
+    const gap = 9 + r() * 4, d = s + seg + gap / 2, j = (r() - 0.5) * 0.8;
+    if (d < len - 2) {
+      ctx.save();
+      ctx.fillStyle = color;
+      ctx.globalAlpha = 0.92;
+      ctx.beginPath();
+      ctx.arc(x0 + ux * d - uy * j, y0 + uy * d + ux * j, 1.5 + r() * 0.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    s += seg + gap;
   }
 }
 
@@ -233,12 +243,14 @@ const DRAW = {
     drawPhotos(ctx, L, photos);
     for (const s of L.slots) pencil(ctx, wobblyRect(r, s.x + 1.6, s.y + 1.6, s.w - 3.2, s.h - 3.2), '#e2bf55', 3, true);
 
-    place(ctx, 'green-holly', L.left + 22, L.midY - 2, 78, -14);
-    place(ctx, 'green-bells', w - 52, 34, 104, 8);
-    const treeW = 108, treeH = heightOf('green-tree', treeW);
-    place(ctx, 'green-tree', w - 72, h - 10 - treeH / 2, treeW, 2);
     const textW = 268;
     place(ctx, 'green-merry', 24 + textW / 2, (L.bottom + h) / 2 + 2, textW, -4);
+    // holly between the photos, or (1 photo) at the photo's bottom-left corner above the lettering
+    if (L.slots.length > 1) place(ctx, 'green-holly', L.left + 26, L.midY - 2, 104, -16);
+    else place(ctx, 'green-holly', L.left + 38, L.bottom - 14, 104, -10);
+    place(ctx, 'green-bells', w - 60, 38, 122, 6);
+    const treeH = 166, treeW = treeH * (images['green-tree']?.naturalWidth / images['green-tree']?.naturalHeight || 0.62);
+    place(ctx, 'green-tree', w - 74, h - 8 - treeH / 2, treeW, 2);
   },
 
   red(ctx, L, photos, r) {
@@ -259,12 +271,14 @@ const DRAW = {
     for (const s of L.slots) pencil(ctx, wobblyRect(r, s.x + 1.4, s.y + 1.4, s.w - 2.8, s.h - 2.8), '#efd9ad', 2.6, true);
 
     // baubles hanging from the top edge
-    const round = 36, drop = 40;
-    place(ctx, 'red-bauble-round', w - 88, heightOf('red-bauble-round', round) / 2 - 1, round, 0);
-    place(ctx, 'red-bauble-drop', w - 46, heightOf('red-bauble-drop', drop) / 2 - 1, drop, 0);
-    place(ctx, 'red-candy-heart', L.left + 20, L.midY - 4, 66, -12);
-    const giftW = 160, giftH = heightOf('red-gifts', giftW);
-    place(ctx, 'red-gifts', 20 + giftW / 2, h - 12 - giftH / 2, giftW, -2);
+    // baubles hang from beyond the top edge; only the bottom of each string shows
+    const round = 41, drop = 46;
+    place(ctx, 'red-bauble-round', w - 92, 88 - heightOf('red-bauble-round', round) / 2, round, 0);
+    place(ctx, 'red-bauble-drop', w - 48, 140 - heightOf('red-bauble-drop', drop) / 2, drop, 0);
+    const heartY = L.slots.length > 1 ? L.midY - 4 : L.slots[0].y + L.slots[0].h * 0.42;
+    place(ctx, 'red-candy-heart', L.left + 30, heartY, 76, -12);
+    const giftW = 146, giftH = heightOf('red-gifts', giftW);
+    place(ctx, 'red-gifts', 18 + giftW / 2, h - 10 - giftH / 2, giftW, -2);
     place(ctx, 'red-joy', w - 26 - 112, (L.bottom + h) / 2 + 6, 224, 3);
   },
 
@@ -306,15 +320,23 @@ const DRAW = {
     for (const s of L.slots) snowCap(ctx, r, s.x - band + 2, s.x + s.w + band - 2, s.y + s.h + band / 2, 7.5);
 
     // fairy lights draped across the top-left corner
-    place(ctx, 'winter-lights', 112, 50, 236, -9);
-    place(ctx, 'winter-flake-big', w - 36, L.midY + 8, 52, 12);
-    place(ctx, 'winter-flake-small', w - 66, L.midY - 22, 30, -10);
+    place(ctx, 'winter-lights', 118, 66, 271, -3);
+    if (L.slots.length > 1) {
+      // two snowflakes on the right, between the photos
+      place(ctx, 'winter-flake-big', w - 38, L.midY + 10, 60, 12);
+      place(ctx, 'winter-flake-small', w - 74, L.midY - 24, 35, -10);
+    } else {
+      // two snowflakes at the top-right corner, one at the bottom-left corner of the photo
+      place(ctx, 'winter-flake-big', w - 50, 66, 60, 12);
+      place(ctx, 'winter-flake-small', w - 112, 34, 35, -10);
+      place(ctx, 'winter-flake-big', L.left + 22, L.bottom - 78, 56, -8);
+    }
 
     // ground snow, snowman and lettering
-    const driftW = 230, driftH = heightOf('winter-drift', driftW);
-    place(ctx, 'winter-drift', w - driftW / 2 + 20, h - driftH / 2 + 10, driftW, 0);
-    const manW = 100, manH = heightOf('winter-snowman', manW);
-    place(ctx, 'winter-snowman', w - 74, h - 18 - manH / 2, manW, 3);
+    const manH = 144, manW = manH * (images['winter-snowman']?.naturalWidth / images['winter-snowman']?.naturalHeight || 0.84);
+    const driftW = 150, driftH = heightOf('winter-drift', driftW);
+    place(ctx, 'winter-drift', w - 80, h - 6 - driftH / 2, driftW, 0);
+    place(ctx, 'winter-snowman', w - 82, h - 16 - manH / 2, manW, 2);
     place(ctx, 'winter-snow-text', 26 + 122, (L.bottom + h) / 2 + 2, 244, -4);
   },
 };
