@@ -284,3 +284,54 @@ button.ornament:hover { filter: brightness(1.08) drop-shadow(0 6px 10px rgba(0, 
 }
 .folder-link:hover { opacity: 1; }
 .folder-link[hidden] { display: none; }
+
+/* Hand-control instructions on the camera screen (outline animations) */
+.howto {
+  position: absolute; left: 58px; top: 52px; width: 384px;
+  padding: 14px 16px 6px; border-radius: 20px;
+  background: rgba(250, 241, 225, 0.92); border: 2.5px solid var(--ink);
+  font-family: var(--hand); color: var(--ink);
+  pointer-events: none; transition: opacity 0.4s ease, transform 0.4s ease;
+  transform-origin: 0 0;
+}
+.howto h2 { margin: 0 0 4px; font: 600 22px var(--hand); }
+.howto-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.howto-row p { margin: 0; font-size: 16.5px; line-height: 1.25; }
+.howto-row b { font-weight: 700; }
+.howto .anim { flex: none; width: 126px; height: 84px; overflow: visible; }
+.howto .hand, .howto .star, .howto .sq { fill: #faf1e1; stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+.howto #hand-pinch path, .howto .hand path { fill: none; }
+/* someone has the controls: shrink out of the way; countdown: hide */
+#p5-holder[data-state='control'] ~ .howto { opacity: 0.6; transform: scale(0.78); }
+#p5-holder[data-state='countdown'] ~ .howto { opacity: 0; }
+
+/* 1: palm held open, ring fills */
+.a-claim .ring-bg { fill: none; stroke: var(--ink); stroke-width: 2; stroke-dasharray: 3 6; opacity: 0.5; }
+.a-claim .ring { fill: none; stroke: #2d6834; stroke-width: 6; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100;
+  transform: rotate(-90deg); transform-origin: 75px 52px; animation: claim 2.6s linear infinite; }
+@keyframes claim { 0% { stroke-dashoffset: 100; } 77%, 100% { stroke-dashoffset: 0; } }
+.a-claim .hand { animation: claim-wave 2.6s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes claim-wave { 0%, 100% { rotate: 0deg; } 85% { rotate: 0deg; } 90% { rotate: -8deg; } 95% { rotate: 6deg; } }
+
+/* 2: open → fist, carry the sticker, open again */
+.a-grab .mover { animation: grab-move 3.6s ease-in-out infinite; }
+.a-grab .fist { opacity: 0; animation: grab-fist 3.6s steps(1, end) infinite; }
+.a-grab .open { animation: grab-open 3.6s steps(1, end) infinite; }
+.a-grab .star { fill: #f3d27a; animation: grab-star 3.6s ease-in-out infinite; }
+@keyframes grab-move { 0%, 22% { translate: 0 0; } 60%, 100% { translate: 50px -6px; } }
+@keyframes grab-fist { 0% { opacity: 0; } 18% { opacity: 1; } 66% { opacity: 0; } }
+@keyframes grab-open { 0% { opacity: 1; } 18% { opacity: 0; } 66% { opacity: 1; } }
+@keyframes grab-star { 0%, 88% { opacity: 1; } 96% { opacity: 0; } 100% { opacity: 0; } }
+
+/* 3: both hands pinch, pull apart and turn: the sticker grows and rotates */
+.a-pinch .sq { fill: #f3d27a; translate: 75px 50px; animation: pinch-sq 3.6s ease-in-out infinite; }
+.a-pinch .left { animation: pinch-left 3.6s ease-in-out infinite; }
+.a-pinch .right { animation: pinch-right 3.6s ease-in-out infinite; }
+.a-pinch .pinch-open { opacity: 0; animation: pinch-open 3.6s steps(1, end) infinite; }
+.a-pinch .pinch-closed { animation: pinch-closed 3.6s steps(1, end) infinite; }
+@keyframes pinch-sq { 0%, 15% { scale: 0.7; rotate: 0deg; } 60%, 100% { scale: 1.15; rotate: 22deg; } }
+@keyframes pinch-left { 0%, 15% { translate: 14px 6px; } 60%, 100% { translate: -4px -6px; } }
+@keyframes pinch-right { 0%, 15% { translate: -14px -6px; } 60%, 100% { translate: 4px 8px; } }
+@keyframes pinch-open { 0% { opacity: 1; } 8% { opacity: 0; } 70% { opacity: 1; } }
+@keyframes pinch-closed { 0% { opacity: 0; } 8% { opacity: 1; } 70% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .howto * { animation: none !important; } }

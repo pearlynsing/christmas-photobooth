@@ -179,6 +179,7 @@ function resetSession() {
   state.stripCanvas = null;
   state.stripReady = null;
   booth.resetStickers();
+  booth.resetControl(); // a new person can take the controls
 }
 
 let toastTimer;

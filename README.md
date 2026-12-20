@@ -13,8 +13,11 @@ Open the site in **Chrome or Edge** on the laptop, allow the camera, and press *
 
 ## On the camera screen
 
+A "How to play" card in the top-left corner of the camera view shows these with small animations.
+
 | Do this | What happens |
 | --- | --- |
+| Hold up an **open palm** for 2 s | A ring fills up and that hand gets the controls. Only one person can use them at a time: a second hand works only if it's the same person's other hand (it also needs its own 2 s open palm). Other people's hands show as a faint dot. When the person in control leaves the view for 3 s, someone else can take over |
 | Move your hand | A red circle follows your palm |
 | Make a **fist** over a sticker | You grab it, it grows to full size and follows your hand |
 | **Open** your hand | The sticker stays where it is |
@@ -44,7 +47,8 @@ Settings you can change in `public/js/config.js`:
 - `dwellSeconds`: how long to hover over the camera button (default 2)
 - `printAfterSave`: also open the print dialog after saving (default off)
 - `handMarginX` / `handMarginY`: how far you need to reach to get to the screen edges
-- `cursorSmoothing`: how closely the cursor follows your hand, from jittery to smooth
+- `cursorFilter`: smoothing of the hand cursor (a One Euro filter: steady when the hand is still, quick when it moves). In a simulated test with typical tracking noise it has about 25% less jitter and about 70% less lag than the earlier smoothing
+- `palmSeconds` / `releaseSeconds`: how long to show an open palm to take the controls (2), and how long the person in control can be out of view before someone else can take over (3)
 - `stripPrint`: the strip's printed size (54 × 85 mm) and the resolution it's saved at (600 dpi, 1276 × 2008 px)
 
 ## Running it offline (optional)

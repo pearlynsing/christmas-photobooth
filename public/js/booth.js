@@ -113,6 +113,15 @@ export function createBooth({ holder, statusEl, onCapture }) {
   let stickers = [];
   const holds = new Map(); // inputId -> { sticker, ox, oy } (grab point in the sticker's own frame)
   let twist = null; // two-hand pinch: { sticker, a, b (input ids), d0, ang0, size0, rot0 }
+  // One person at a time: hands get the controls after holding an open palm for CONFIG.palmSeconds.
+  // A second hand may join only if it looks like the same person's other hand.
+  const control = {
+    ids: new Set(), // tracks that have the controls
+    last: new Map(), // id -> { hand, x, y, size } last seen
+    ghosts: [], // controlling hands that briefly dropped out: { hand, x, y, at }
+    lastSeen: -Infinity, // when a controlling hand was last in view
+    palm: new Map(), // id -> time the open palm started
+  };
   let mouse = null; // { id:'mouse', x, y, fist }
   let dwellStart = null;
   let countdownStart = null;
@@ -215,6 +224,70 @@ export function createBooth({ holder, statusEl, onCapture }) {
     s.k = s.kTarget = 1;
     twist = { sticker: s, a: a.id, b: b.id, d0, ang0: Math.atan2(b.py - a.py, b.px - a.px), size0: s.size, rot0: s.rot };
     toFront(s);
+  }
+
+  function resetControl() {
+    control.ids.clear();
+    control.last.clear();
+    control.ghosts = [];
+    control.palm.clear();
+    control.lastSeen = -Infinity;
+  }
+
+  /** Could `h` be the controlling person's other hand? */
+  function samePerson(h) {
+    if (control.ids.size !== 1) return false;
+    const other = control.last.get([...control.ids][0]);
+    if (!other || (other.hand === h.hand && h.hand !== '?')) return false;
+    // Someone's two hands stay within a few hand-lengths of each other.
+    return Math.hypot(other.x - h.x, other.y - h.y) < 5.5 * Math.max(h.size, other.size, 60);
+  }
+
+  /** Decide which hands may use the controls; marks each hand with .control / .claim / .blocked. */
+  function gateHands(hands, now) {
+    const byId = new Map(hands.map((h) => [h.id, h]));
+    const reacquire = CONFIG.releaseSeconds * 1000;
+    for (const id of [...control.ids]) {
+      if (byId.has(id)) continue;
+      const l = control.last.get(id);
+      if (l) control.ghosts.push({ ...l, at: now }); // lost: remember where, for a quick comeback
+      control.ids.delete(id);
+    }
+    control.ghosts = control.ghosts.filter((g) => now - g.at < reacquire);
+    for (const h of hands) {
+      if (control.ids.has(h.id)) continue;
+      // The same hand coming back into view (or a new track for it) keeps its controls.
+      const gi = control.ghosts.findIndex((g) => (g.hand === h.hand || g.hand === '?')
+        && Math.hypot(g.x - h.x, g.y - h.y) < Math.max(220, 2.5 * h.size));
+      if (gi >= 0 && control.ids.size < 2) { control.ids.add(h.id); control.ghosts.splice(gi, 1); }
+    }
+    if (control.ids.size) control.lastSeen = now;
+    const taken = control.ids.size > 0 || now - control.lastSeen < reacquire;
+
+    for (const h of hands) {
+      h.control = control.ids.has(h.id);
+      h.claim = 0;
+      h.blocked = false;
+      if (h.control) { control.palm.delete(h.id); continue; }
+      const joinable = taken ? samePerson(h) : true;
+      if (!joinable) { h.blocked = true; control.palm.delete(h.id); continue; }
+      if (h.open && !h.fist && !h.pinch) {
+        if (!control.palm.has(h.id)) control.palm.set(h.id, now);
+        h.claim = Math.min(1, (now - control.palm.get(h.id)) / (CONFIG.palmSeconds * 1000));
+        if (h.claim >= 1) {
+          control.ids.add(h.id);
+          control.palm.delete(h.id);
+          h.control = true;
+          control.lastSeen = now;
+        }
+      } else {
+        control.palm.delete(h.id);
+      }
+    }
+    for (const id of control.palm.keys()) if (!byId.has(id)) control.palm.delete(id);
+    for (const h of hands) if (h.control) control.last.set(h.id, { hand: h.hand, x: h.x, y: h.y, size: h.size });
+    for (const id of control.last.keys()) if (!control.ids.has(id)) control.last.delete(id);
+    return hands;
   }
 
   function updateInputs(inputs) {
@@ -378,6 +451,46 @@ export function createBooth({ holder, statusEl, onCapture }) {
   }
 
   function drawCursor(ctx, inp) {
+    if (inp.blocked) {
+      // Someone else has the controls: just a faint dot so people can see they're tracked.
+      ctx.save();
+      ctx.fillStyle = 'rgba(255,255,255,0.45)';
+      ctx.beginPath();
+      ctx.arc(inp.x, inp.y, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      return;
+    }
+    if (!inp.control) {
+      // Not yet in control: a ring that fills while the open palm is held.
+      ctx.save();
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+      ctx.setLineDash([6, 7]);
+      ctx.beginPath();
+      ctx.arc(inp.x, inp.y, 30, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      if (inp.claim > 0) {
+        ctx.lineWidth = 8;
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = '#2d6834';
+        ctx.beginPath();
+        ctx.arc(inp.x, inp.y, 30, -Math.PI / 2, -Math.PI / 2 + inp.claim * Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.font = "500 22px 'Shantell Sans'";
+      ctx.textAlign = 'center';
+      ctx.lineWidth = 5;
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = 'rgba(250,241,225,0.9)';
+      const msg = inp.claim > 0 ? 'Keep your palm open…' : 'Show an open palm';
+      ctx.strokeText(msg, inp.x, inp.y - 46);
+      ctx.fillStyle = '#292929';
+      ctx.fillText(msg, inp.x, inp.y - 46);
+      ctx.restore();
+      return;
+    }
     if (inp.pinch) {
       // Pinch: a small green dot right at the fingertips.
       ctx.save();
@@ -457,8 +570,11 @@ export function createBooth({ holder, statusEl, onCapture }) {
 
       for (const s of stickers) s.k += (s.kTarget - s.k) * 0.2;
 
-      const hands = video ? detectHands(video, toStage) : [];
-      const inputs = [...hands];
+      const hands = gateHands(video ? detectHands(video, toStage) : [], now);
+      const inputs = hands.filter((h) => h.control); // only the person who has the controls
+      // Lets the instructions card shrink once someone has the controls, and hide for the countdown.
+      const uiState = counting ? 'countdown' : control.ids.size ? 'control' : 'idle';
+      if (holder.dataset.state !== uiState) holder.dataset.state = uiState;
       if (mouse) inputs.push(mouse);
       if (!counting) updateInputs(inputs);
 
@@ -482,7 +598,7 @@ export function createBooth({ holder, statusEl, onCapture }) {
         drawButton(ctx, now);
         drawStickers(ctx, hovered);
         drawTwist(ctx, inputs);
-        for (const i of inputs) if (i.id !== 'mouse') drawCursor(ctx, i);
+        for (const h of hands) drawCursor(ctx, h);
       } else {
         drawStickers(ctx, hovered, true);
         const elapsed = (now - countdownStart) / 1000;
@@ -525,6 +641,13 @@ export function createBooth({ holder, statusEl, onCapture }) {
       flashUntil = 0;
       resetStickers(); // every photo (and every retake) starts with the stickers back in the tray
       resetHands();
+      // The same person usually carries on with the next photo: let their hands pick the
+      // controls straight back up when they reappear (see gateHands), without the 2 s palm.
+      const t = performance.now();
+      for (const id of control.ids) { const l = control.last.get(id); if (l) control.ghosts.push({ ...l, hand: '?', at: t }); }
+      control.ghosts = control.ghosts.map((g) => ({ ...g, x: g.x, y: g.y, at: t }));
+      control.ids.clear();
+      control.lastSeen = control.ghosts.length ? t : control.lastSeen;
       if (!p5inst) p5inst = new window.p5(sketch, holder);
       p5inst.loop();
       startCamera();
@@ -534,6 +657,7 @@ export function createBooth({ holder, statusEl, onCapture }) {
       p5inst?.noLoop();
     },
     resetStickers,
+    resetControl,
     get active() { return active; },
   };
 }

@@ -6,8 +6,15 @@ export const CONFIG = {
   countdownFrom: 3,
   /** How many hands can be tracked at once (each can carry a sticker). */
   maxHands: 2,
-  /** 0–1: higher follows the hand faster, lower is smoother. */
-  cursorSmoothing: 0.45,
+  /**
+   * Hand cursor smoothing (One Euro filter). Lower minCutoff = steadier when the hand is still;
+   * higher beta = less lag when it moves quickly.
+   */
+  cursorFilter: { minCutoff: 1.0, beta: 0.02 },
+  /** Seconds a hand must show an open palm before it can use the controls (one person at a time). */
+  palmSeconds: 2,
+  /** Seconds the controlling person's hands can be out of view before someone else can take over. */
+  releaseSeconds: 3,
   /**
    * Part of the camera picture (as a fraction from each edge) that maps to the screen edges.
    * Hands near the edge of a webcam's view are tracked poorly, so a small margin lets people
